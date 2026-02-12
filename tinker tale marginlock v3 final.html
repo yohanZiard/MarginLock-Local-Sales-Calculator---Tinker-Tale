@@ -1,0 +1,307 @@
+<title>MarginLock Local Sales Calculator - Tinker Tale</title>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+body { background:#f3f4f6; font-family:sans-serif; }
+.custom-scrollbar::-webkit-scrollbar { width:6px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:4px; }
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const PRODUCT_DATABASE = [
+{ id: '88210', name: 'Smooshees Unicorn', brand: 'Tinker Tale', price: 2190, cost: 900 },
+{ id: '88214', name: 'Smooshees Grace Doll', brand: 'Tinker Tale', price: 2990, cost: 1035 },
+{ id: '88226', name: 'Smooshees Snuggle Pup', brand: 'Tinker Tale', price: 2990, cost: 854 },
+{ id: '88228', name: 'Smooshees Lumi the bunny', brand: 'Tinker Tale', price: 2990, cost: 1058 },
+{ id: '88229', name: 'Smooshees Patchy Paws', brand: 'Tinker Tale', price: 2490, cost: 727 },
+{ id: '88330', name: 'Smooshees Sparkleball', brand: 'Tinker Tale', price: 2490, cost: 1090 },
+{ id: '88331', name: 'Smooshees Starlight Serenity', brand: 'Tinker Tale', price: 2490, cost: 924 },
+{ id: '88332', name: 'Smooshees Berry Buddy', brand: 'Tinker Tale', price: 1990, cost: 637 },
+{ id: '88333', name: 'Smooshees Rosie the Llama', brand: 'Tinker Tale', price: 1790, cost: 575 },
+{ id: '88334', name: 'Smooshees Fifi the Frenchie', brand: 'Tinker Tale', price: 2990, cost: 1001 },
+{ id: '88335', name: 'Backpack Smooshees Sparkle Bear', brand: 'Tinker Tale', price: 1190, cost: 401 },
+{ id: '88336', name: 'Backpack Smooshees Bunnykins', brand: 'Tinker Tale', price: 1190, cost: 399 },
+{ id: '88337', name: 'Backpack Smoohees Sunnybelle', brand: 'Tinker Tale', price: 1190, cost: 360 },
+{ id: '88338', name: 'Smooshees Tikiri Liya', brand: 'Tinker Tale', price: 2990, cost: 1035 },
+{ id: '88339', name: 'Keyara Handloom Doll', brand: 'Tinker Tale', price: 3290, cost: 1227 },
+{ id: '88340', name: 'Monster Purse', brand: 'Tinker Tale', price: 990, cost: 394 },
+{ id: '88344', name: 'Kurumba', brand: 'Tinker Tale', price: 1490, cost: 544 },
+{ id: '88345', name: 'Bloom & Hug - Handmade Flower Bouquet', brand: 'Tinker Tale', price: 2490, cost: 935 },
+{ id: '89100', name: 'Bear', brand: 'Tinker Tale', price: 990, cost: 407 },
+{ id: '89101', name: 'Camel', brand: 'Tinker Tale', price: 990, cost: 378 },
+{ id: '89102', name: 'Elephant Tusker', brand: 'Tinker Tale', price: 1490, cost: 575 },
+{ id: '89103', name: 'Elephant Baby', brand: 'Tinker Tale', price: 990, cost: 309 },
+{ id: '89104', name: 'Giraffe', brand: 'Tinker Tale', price: 1490, cost: 610 },
+{ id: '89105', name: 'Hippo', brand: 'Tinker Tale', price: 990, cost: 407 },
+{ id: '89106', name: 'Lion', brand: 'Tinker Tale', price: 1750, cost: 700 },
+{ id: '89107', name: 'Panda', brand: 'Tinker Tale', price: 1250, cost: 505 },
+{ id: '89108', name: 'Rhino', brand: 'Tinker Tale', price: 1250, cost: 429 },
+{ id: '89109', name: 'Tiger - L', brand: 'Tinker Tale', price: 1490, cost: 531 },
+{ id: '89110', name: 'Zeebra', brand: 'Tinker Tale', price: 1490, cost: 566 },
+{ id: '89200', name: 'Apto - L', brand: 'Tinker Tale', price: 1990, cost: 840 },
+{ id: '89203', name: 'Triceratops - L', brand: 'Tinker Tale', price: 1850, cost: 734 },
+{ id: '89204', name: 'Triceratops - S', brand: 'Tinker Tale', price: 990, cost: 309 },
+{ id: '89300', name: 'COW', brand: 'Tinker Tale', price: 990, cost: 407 },
+{ id: '89301', name: 'DOG', brand: 'Tinker Tale', price: 850, cost: 266 },
+{ id: '89302', name: 'W HORSE', brand: 'Tinker Tale', price: 1490, cost: 601 },
+{ id: '89303', name: 'SHEEP', brand: 'Tinker Tale', price: 1250, cost: 486 },
+
+];
+
+function App() {
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedItem, setSelectedItem] = useState(null);
+
+  const [mode, setMode] = useState('discount');
+  const [discount, setDiscount] = useState('');
+  const [targetPrice, setTargetPrice] = useState('');
+  const [quantity, setQuantity] = useState(1);
+
+  const filtered = useMemo(() => {
+    if (searchTerm.length < 2) return [];
+    const q = searchTerm.toLowerCase();
+    return PRODUCT_DATABASE.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      p.id.toLowerCase().includes(q)
+    );
+  }, [searchTerm]);
+
+  const results = useMemo(() => {
+    if (!selectedItem) return null;
+
+    const srp = selectedItem.price;
+    const cost = selectedItem.cost;
+    const qty = Number(quantity) || 0;
+
+    let netSelling = 0;
+    let disc = 0;
+
+    if (mode === 'discount') {
+
+      if (discount === '') return null;
+
+      const d = Number(discount);
+      if (isNaN(d)) return null;
+
+      disc = d;
+      netSelling = srp - (srp * d / 100);
+
+    } else {
+
+      if (targetPrice === '') return null;
+
+      const t = Number(targetPrice);
+      if (isNaN(t)) return null;
+
+      netSelling = t;
+      disc = srp ? ((srp - netSelling) / srp) * 100 : 0;
+    }
+
+    if (!isFinite(netSelling) || netSelling < 0) return null;
+
+    const marginPct =
+      netSelling > 0
+        ? ((netSelling - cost) / netSelling) * 100
+        : 0;
+
+    const exVat = srp / 118 * 100;
+
+    const vatCustomerNet =
+      exVat * (1 - disc / 100);
+
+    const vatCustomerDiscountPct =
+      (1 - (vatCustomerNet / srp)) * 100;
+
+    return {
+      netSelling,
+      marginPct,
+      vatReference: exVat,
+      vatCustomerNet,
+      vatCustomerDiscountPct,
+      profit: (netSelling - cost) * qty,
+      discountRate: disc,
+      amount: netSelling * qty
+    };
+
+  }, [selectedItem, discount, targetPrice, mode, quantity]);
+
+  return (
+    <div className="max-w-xl mx-auto p-4">
+
+      <h1 className="text-xl font-bold mb-4">
+        MarginLock Local Sales Calculator - Tinker Tale
+      </h1>
+
+      <input
+        className="w-full p-3 border rounded mb-2"
+        placeholder="Search item name or code"
+        value={searchTerm}
+        onChange={e => setSearchTerm(e.target.value)}
+      />
+
+      {filtered.length > 0 && (
+        <div className="border rounded max-h-56 overflow-y-auto custom-scrollbar mb-4 bg-white">
+          {filtered.map(p => (
+            <div
+              key={p.id}
+              className="p-3 hover:bg-blue-50 cursor-pointer"
+              onClick={() => {
+                setSelectedItem(p);
+                setSearchTerm('');
+                setDiscount('');
+                setTargetPrice('');
+              }}
+            >
+              <div className="font-bold">{p.name}</div>
+              <div className="text-xs text-gray-500">
+                {p.id} • {p.brand}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selectedItem && (
+        <div className="mb-4 bg-gray-100 p-4 rounded">
+
+          <div className="text-sm text-gray-600 mb-1">
+            Brand: {selectedItem.brand}
+          </div>
+
+          <div className="text-sm text-gray-600 mb-1">
+            Item Code: {selectedItem.id}
+          </div>
+
+          <div className="text-sm font-semibold text-gray-800 mb-2">
+            {selectedItem.name}
+          </div>
+
+          <div className="text-sm text-gray-600 mb-1">
+            SRP: {selectedItem.price.toFixed(2)}
+          </div>
+
+          <div className="text-sm text-gray-600">
+            Cost: {selectedItem.cost.toFixed(2)}
+          </div>
+
+        </div>
+      )}
+
+      {selectedItem && (
+        <div className="bg-yellow-100 p-4 rounded mb-4">
+
+          <div className="flex mb-3">
+            <button
+              className={`flex-1 p-2 ${mode==='discount'?'bg-blue-600 text-white':'bg-gray-200'}`}
+              onClick={()=>{
+                setMode('discount');
+                setTargetPrice('');
+              }}
+            >
+              Discount %
+            </button>
+
+            <button
+              className={`flex-1 p-2 ${mode==='target'?'bg-blue-600 text-white':'bg-gray-200'}`}
+              onClick={()=>{
+                setMode('target');
+                setDiscount('');
+              }}
+            >
+              Target Price
+            </button>
+          </div>
+
+          {mode === 'discount' ? (
+            <input
+              type="number"
+              className="w-full p-3 border rounded mb-3"
+              placeholder="Discount %"
+              value={discount}
+              onChange={e => setDiscount(e.target.value)}
+            />
+          ) : (
+            <input
+              type="number"
+              className="w-full p-3 border rounded mb-3"
+              placeholder="Target Net Selling Price"
+              value={targetPrice}
+              onChange={e => setTargetPrice(e.target.value)}
+            />
+          )}
+
+          <input
+            type="number"
+            className="w-full p-3 border rounded"
+            placeholder="Quantity"
+            value={quantity}
+            onChange={e => setQuantity(e.target.value)}
+          />
+
+        </div>
+      )}
+
+      {results && (
+        <div className="bg-blue-900 text-white p-4 rounded">
+
+          <div className="text-3xl font-bold mb-3">
+            NET SELLING: LKR {results.netSelling.toFixed(2)}
+          </div>
+
+          <div className="text-sm">
+            Discount %: {results.discountRate.toFixed(2)}%
+          </div>
+
+	  <div className="text-base font-bold">
+ 	    Margin %: {results.marginPct.toFixed(2)}%
+	  </div>
+
+          <div className="text-sm">
+            Total Amount: {results.amount.toFixed(2)}
+          </div>
+
+          <div className="text-sm">
+            Total Profit: {results.profit.toFixed(2)}
+          </div>
+
+          <div className="text-sm mt-2 text-blue-200">
+            VAT Reference (Ex VAT): {results.vatReference.toFixed(2)}
+          </div>
+
+          <div className="text-sm text-green-300">
+            VAT Customer Net: {results.vatCustomerNet.toFixed(2)}
+          </div>
+
+          <div className="text-sm text-yellow-300 font-semibold">
+            VAT Customer Total Discount %:
+            {results.vatCustomerDiscountPct.toFixed(2)}%
+          </div>
+
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
